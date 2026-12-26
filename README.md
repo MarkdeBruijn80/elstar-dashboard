@@ -138,7 +138,7 @@ Tap a room to open it. You see its scenes, climate, windows, lights, blinds, med
 - Every button also works with the keyboard: Tab to move, Enter or space to press, Escape to close a pop-up. Screen readers read out its name and what it does.
 - Every view has its own background colours. On a large screen the weather card follows the sun, and shows rain when it rains.
 
-Elstar follows your device if you have asked it for reduced motion, less transparency or more contrast. You can also switch the animations off in the settings.
+Elstar follows your device if you have asked it for reduced motion, less transparency or more contrast, or use a contrast theme in Windows. You can also switch the animations off in the settings.
 
 The [style guide](docs/style-guide.md) describes every colour, size and movement.
 

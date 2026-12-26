@@ -55,7 +55,9 @@ Elstar has a few layers, from back to front.
 
 - **Never put glass on glass.** A row in a group and a card in a pop-up have no blur of their own.
 - **Titles sit on the background, content sits in glass.** On a large screen a title on the background is white with a soft shadow, in both modes. Anything with its own card keeps the normal text colour.
-- **Respect the device.** When it asks for less transparency or more contrast, cards become solid.
+- **Respect the device.** When it asks for less transparency or more contrast, cards and pop-ups become solid. A colour that means something stays, such as the warm colour of a room with a light on. The weather card keeps its sky, and with more contrast that sky is half as bright.
+- **See-through goes through one variable.** Use `pane()`, which reads `--elstar-pane`, and never overrule a background. That way a card with a background of its own can't lose it.
+- **Never show a state with a background colour alone.** Windows contrast themes leave background colours out. A switch, a choice and the current view therefore also get an edge.
 - Mix with a variable, never with a fixed colour: `color-mix(in srgb, var(--ha-card-background) 74%, transparent)`.
 
 ## Colour

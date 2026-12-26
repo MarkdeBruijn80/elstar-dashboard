@@ -117,10 +117,14 @@
   // Fallbacks keep the dashboard readable when the theme is not installed.
   const COLOR = { amber: '#FF9F0A', orange: '#E07800', red: '#FF3B30', green: '#28A745', blue: '#007AFF', teal: '#0E8FA8', purple: '#9A3CC9', indigo: '#5856D6', pink: '#E8336B', grey: '#7A7A7F', chev: '#AEAEB2', 'switch-off': '#DCDCE0', 'tab-off': '#76767B' };
   const v = (n) => `var(--th-${n}, ${COLOR[n]})`;
-  const CARD = 'var(--ha-card-background, var(--card-background-color))';
+  const CARD = `var(--${ID}-card, var(--ha-card-background, var(--card-background-color)))`; // see plainColour()
   const CELL = 'var(--th-cell, var(--card-background-color))';
   // Coloured text keeps enough contrast in light and dark; icons use the full colour.
   const mix = (c, p) => `color-mix(in srgb, ${c} ${p}%, transparent)`;
+  // See-through cards become solid by setting one variable, so a colour that means something stays.
+  const pane = (c, p) => `color-mix(in srgb, ${c} var(--${ID}-pane, ${p}), transparent)`;
+  const SOLID = '@media (prefers-reduced-transparency:reduce),(prefers-contrast:more)';
+  const FORCED = '@media (forced-colors:active)'; // Windows contrast themes drop every background colour
   const css = (o) => Object.entries(o).map(([k, x]) => ({ [k]: x }));
 
   // ---------------------------------------------------------------- button-card templates
@@ -146,7 +150,8 @@
 .three{display:flex;gap:4px;margin:10px 0 0 clamp(0px,calc(100% - 282px),46px)}
 .maint{font-size:13px;line-height:18px;color:var(--secondary-text-color);margin:10px 0 0 46px;white-space:normal}
 #container>div{min-width:0}
-@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){ha-card[style*="blur("]{background:${CARD}!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+${SOLID}{ha-card{--${ID}-pane:100%;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+${FORCED}{.sw{box-sizing:border-box;border:1px solid ButtonText}.sw div{top:1px;left:1px;forced-color-adjust:none;background:ButtonText}.sw.on{forced-color-adjust:none;background:Highlight}.sw.on div{left:21px;background:HighlightText}}
 `;
 
   // Helpers every card can use through variables.h. Runs inside button-card: no outside references.
@@ -219,7 +224,7 @@
       styles: {
         card: css({
           padding: '14px 16px 14px 10px', position: 'relative', overflow: 'hidden', 'text-align': 'left',
-          background: desktop ? `color-mix(in srgb, ${CARD} var(--th-glass, 80%), transparent)` : mix(CARD, 74),
+          background: pane(CARD, desktop ? 'var(--th-glass, 80%)' : '74%'),
           '-webkit-backdrop-filter': desktop ? 'blur(28px) saturate(170%)' : 'blur(20px) saturate(180%)',
           'backdrop-filter': desktop ? 'blur(28px) saturate(170%)' : 'blur(20px) saturate(180%)',
           'border-radius': '20px', border: `0.5px solid rgba(255,255,255,${desktop ? '.22' : '.28'})`,
@@ -230,16 +235,16 @@
         custom_fields: { c: css({ 'justify-self': 'stretch', width: '100%', 'text-align': 'left' }) },
       },
     },
-    thp: { template: 'th', styles: { card: css({ ...plainCard, background: mix(CELL, 78) }) } },
+    thp: { template: 'th', styles: { card: css({ ...plainCard, background: pane(CELL, '78%') }) } },
     th_plain: { template: 'th', styles: { card: css({ ...plainCard, padding: '0 4px', overflow: 'visible' }) } },
     // Text that stands on the background itself instead of on a card.
     th_wall: { template: 'th_plain', styles: { card: css(desktop ? { '--primary-text-color': '#fff', '--secondary-text-color': 'rgba(255,255,255,.94)', 'text-shadow': '0 1px 2px rgba(0,0,0,.35), 0 1px 14px rgba(0,0,0,.4)' } : { '--secondary-text-color': SOFT }) } },
     th_cell: { template: 'th', styles: { card: css({ ...plainCard, 'border-radius': '0', padding: '13px 16px 13px 10px' }) } },
     th_cell_sep: { template: 'th_cell', extra_styles: `${CSS}\nha-card::before{content:'';position:absolute;top:0;left:56px;right:0;height:0.5px;background:var(--divider-color)}` },
     th_pill: {
-      extra_styles: reach('-4px 0'),
+      extra_styles: `${reach('-4px 0')}${FORCED}{ha-card{border:1px solid ButtonText!important}}`,
       show_name: true, show_icon: false, show_state: false, show_label: false, hold_action: { action: 'none' },
-      styles: { card: css({ height: '36px', padding: '0 14px', 'border-radius': '18px', background: mix(CELL, 78), 'box-shadow': 'none', border: 'none' }), name: css({ 'font-size': '15px', 'font-weight': '600' }) },
+      styles: { card: css({ height: '36px', padding: '0 14px', 'border-radius': '18px', background: pane(CELL, '78%'), 'box-shadow': 'none', border: 'none' }), name: css({ 'font-size': '15px', 'font-weight': '600' }) },
     },
     // One choice in a row of two to four, see choice() below.
     th_seg: {
@@ -590,12 +595,12 @@
   const roomData = (x, t, tile) => ({ name: x.name, icon: x.icon, temp: x.temp, lights: x.lights, on: t.light_on, off: t.light_off, tile });
 
   const roomTile = (x, t, desktop) => {
-    const pane = (c) => (desktop ? `color-mix(in srgb, ${c} var(--th-glass, 80%), transparent)` : mix(c, 74));
+    const glassy = (c) => pane(c, desktop ? 'var(--th-glass, 80%)' : '74%');
     const lit = (yes, no) => `[[[ return ${JSON.stringify(x.lights)}.some((e) => states[e] && states[e].state === 'on') ? '${yes}' : '${no}'; ]]]`;
     return {
       type: 'custom:button-card', template: 'th', tap_action: pop(x.hash), grid_options: { columns: 6 },
       styles: {
-        card: css({ height: '126px', padding: '14px', background: lit(pane(`color-mix(in srgb, ${v('amber')} var(--th-lit, 10%), ${CARD})`), pane(CARD)) }),
+        card: css({ height: '126px', padding: '14px', background: lit(glassy(`color-mix(in srgb, ${v('amber')} var(--th-lit, 10%), ${CARD})`), glassy(CARD)) }),
         grid: css({ 'grid-template-areas': '"btn bdg" "txt txt"', 'grid-template-columns': '44px 1fr', 'grid-template-rows': '1fr auto' }),
         custom_fields: { btn: css({ 'align-self': 'start' }), bdg: css({ 'justify-self': 'end', 'align-self': 'start' }), txt: css({ 'justify-self': 'stretch', 'text-align': 'left' }) },
       },
@@ -639,7 +644,9 @@
     width_desktop: desktop ? '620px' : '540px', bg_opacity: desktop ? '55' : '74', bg_blur: desktop ? '18' : '22',
     // Native tiles inside the pop-up take their colour and corners from these variables; no card-mod needed.
     styles: `.bubble-pop-up, .bubble-pop-up-background { border-radius: 38px 38px 0 0 !important; }
-.bubble-pop-up-container { padding-bottom: ${desktop ? 28 : 130}px !important; --${ID}-glass: 100%; --${ID}-line: transparent; --${ID}-shadow: none; --ha-card-background: ${mix(CELL, 78)}; --ha-card-border-radius: 20px; --ha-card-border-width: 0px; --ha-card-box-shadow: none; --ha-card-features-border-radius: 10px; }`,
+.bubble-pop-up-container { padding-bottom: ${desktop ? 28 : 130}px !important; --${ID}-glass: 100%; --${ID}-line: transparent; --${ID}-shadow: none; --ha-card-background: ${pane(CELL, '78%')}; --ha-card-border-radius: 20px; --ha-card-border-width: 0px; --ha-card-box-shadow: none; --ha-card-features-border-radius: 10px; }
+${SOLID}{.bubble-pop-up-container{--${ID}-pane:100%;--secondary-text-color:${SOFT}}.bubble-pop-up-background{background-color:var(--primary-background-color)!important}.bubble-pop-up,.bubble-pop-up-background{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid CanvasText}}`,
     cards: [{
       type: 'custom:button-card', template: 'th_plain',
       styles: { card: css({ padding: '4px 4px 4px 8px' }), grid: css({ 'grid-template-areas': '"c x"', 'grid-template-columns': '1fr 32px', 'align-items': 'start' }) },
@@ -684,7 +691,7 @@
       }, { own: own || '', all: x.scenes, lights: x.lights, yes, no });
       return {
         type: 'custom:button-card', template: 'th_pill', name, tap_action: { action: 'perform-action', ...tap },
-        styles: { card: css({ background: look([v('amber'), v('grey')], mix(CELL, 78)) }), name: css({ color: look(['#1C1C1E', '#FFFFFF'], 'var(--primary-text-color)') }) },
+        styles: { card: css({ background: look([v('amber'), v('grey')], pane(CELL, '78%')) }), name: css({ color: look(['#1C1C1E', '#FFFFFF'], 'var(--primary-text-color)') }) },
       };
     };
     const sens = [...x.openings.map((e) => ({ e, k: 'open' })), ...(x.co2 ? [{ e: x.co2, k: 'co2' }] : [])];
@@ -800,7 +807,8 @@
           custom_fields: Object.fromEntries(list.map((o, i) => [`s${i}`, { card: {
             type: 'custom:button-card', template: 'th_seg', entity: e, name: text(o), [`${ID}_key`]: { name: `${name}: ${text(o)}`, pick: o },
             tap_action: { action: 'perform-action', perform_action: `${e.split('.')[0]}.select_option`, target: { entity_id: e }, data: { option: o } },
-            styles: { card: css({ background: look(o, `var(--th-seg-thumb, ${CELL})`, 'transparent'), 'box-shadow': look(o, '0 1px 3px rgba(0,0,0,.12), 0 1px 1px rgba(0,0,0,.04)', 'none') }), name: css({ 'font-weight': look(o, '600', '500') }) },
+            styles: { card: css({ border: look(o, '1px solid transparent', 'none'), background: look(o, `var(--th-seg-thumb, ${CELL})`, 'transparent'), // a contrast theme of Windows draws the see-through edge
+              'box-shadow': look(o, '0 1px 3px rgba(0,0,0,.12), 0 1px 1px rgba(0,0,0,.04)', 'none') }), name: css({ 'font-weight': look(o, '600', '500') }) },
           } }])),
         } },
       },
@@ -811,7 +819,7 @@
     const step = (i, label, add) => ({ card: {
       type: 'custom:button-card', [`${ID}_key`]: { name: label }, icon: i, show_name: false, extra_styles: reach('-4px'), hold_action: { action: 'none' },
       tap_action: { action: 'perform-action', perform_action: e.startsWith('time.') ? 'time.set_value' : 'input_datetime.set_datetime', target: { entity_id: e }, data: { time: `[[[ const m = /(\\d\\d):(\\d\\d)/.exec((states['${e}'] || {}).state) || [0, 0, 0], x = (m[1] * 60 + +m[2] + ${add}) % 1440; return [Math.floor(x / 60), x % 60, 0].map((q) => String(q).padStart(2, '0')).join(':'); ]]]` } },
-      styles: { card: css({ width: '36px', height: '36px', 'border-radius': '50%', padding: '0', background: 'var(--th-switch-off)', 'box-shadow': 'none', border: 'none' }), icon: css({ width: '18px', color: 'var(--primary-text-color)' }) },
+      styles: { card: css({ width: '36px', height: '36px', 'border-radius': '50%', padding: '0', background: v('switch-off'), 'box-shadow': 'none', border: 'none' }), icon: css({ width: '18px', color: 'var(--primary-text-color)' }) },
     } });
     return {
       entity: e, tap_action: { action: 'more-info' },
@@ -856,13 +864,14 @@
   // The highlight of the current view hides through this variable while the gliding one is on its way.
   const pill = (c) => ({ background: `var(--${ID}-pill, ${c})`, transition: 'none' });
   const NO_RIPPLE = 'ha-ripple{display:none}';
+  const HERE = `${FORCED}{ha-card{outline:2px solid Highlight;outline-offset:-2px}}`;
 
   const tabbar = (keys, current, t) => ({
     type: 'custom:button-card', template: 'th', [`${ID}_bar`]: { cell: 't', keys }, grid_options: { columns: 'full' },
     styles: {
       card: css({
         position: 'fixed', left: '50%', transform: 'translateX(-50%)', 'z-index': '9', bottom: 'calc(env(safe-area-inset-bottom, 0px) * 0.6 + 8px)',
-        width: 'min(calc(100vw - 24px), 516px)', 'border-radius': '999px', padding: '6px', background: mix(CARD, 58),
+        width: 'min(calc(100vw - 24px), 516px)', 'border-radius': '999px', padding: '6px', background: pane(CARD, '58%'),
         '-webkit-backdrop-filter': 'blur(16px) saturate(190%)', 'backdrop-filter': 'blur(16px) saturate(190%)', border: '0.5px solid rgba(255,255,255,.35)',
         'box-shadow': 'inset 0 1px 0 rgba(255,255,255,.45), inset 0 -0.5px 0 rgba(255,255,255,.12), 0 8px 28px rgba(0,0,0,.16)',
       }),
@@ -871,7 +880,7 @@
     custom_fields: Object.fromEntries(keys.map((k, i) => {
       const c = k === current ? v('blue') : v('tab-off');
       return [`t${i}`, { card: {
-        type: 'custom:button-card', [`${ID}_key`]: { now: k === current }, name: t[k], icon: VIEW_ICON[k][0], show_state: false, layout: 'vertical', tap_action: go(k), hold_action: { action: 'none' }, extra_styles: NO_RIPPLE,
+        type: 'custom:button-card', [`${ID}_key`]: { now: k === current }, name: t[k], icon: VIEW_ICON[k][0], show_state: false, layout: 'vertical', tap_action: go(k), hold_action: { action: 'none' }, extra_styles: k === current ? NO_RIPPLE + HERE : NO_RIPPLE,
         styles: {
           card: css({ 'box-shadow': 'none', border: 'none', ...pill(k === current ? mix('var(--primary-text-color)', 9) : 'none'), 'border-radius': '999px', padding: '5px 0' }),
           icon: css({ width: '26px', color: c }), name: css({ 'font-size': '11px', 'font-weight': '600', color: `color-mix(in srgb, ${c} 60%, var(--primary-text-color))`, 'margin-top': '2px' }),
@@ -894,7 +903,7 @@
       return isNaN(T) ? '' : vl(`${warm ? '<ha-icon icon="mdi:fire" style="--mdc-icon-size:13px;vertical-align:-1px"></ha-icon> ' : ''}${h.deg(T)}`, warm ? h.C.orange : '');
     };
     const line = (icon, color, label, active, tap, value) => ({ card: {
-      type: 'custom:button-card', template: 'th_cell', [`${ID}_key`]: { now: active }, tap_action: tap, extra_styles: `${CSS}${NO_RIPPLE}`,
+      type: 'custom:button-card', template: 'th_cell', [`${ID}_key`]: { now: active }, tap_action: tap, extra_styles: `${CSS}${NO_RIPPLE}${active ? HERE : ''}`,
       styles: { card: css({ padding: '7px 10px', 'border-radius': '10px', ...pill(active ? mix(v('blue'), 16) : 'none') }) },
       custom_fields: { c: `[[[ return (${((h, d, value) => `<div class="row" style="gap:11px;min-height:22px"><ha-icon icon="${d.icon}" style="--mdc-icon-size:20px;color:${d.color};display:flex;flex:0 0 22px"></ha-icon><div class="nm" style="flex:1;font-weight:${d.active ? 600 : 500}">${h.esc(d.label)}</div>${value(h, d.value)}</div>`).toString()})(variables.h, ${JSON.stringify({ icon, color, label, active, value })}, ${VALUE.toString()}); ]]]` },
     } });
@@ -950,6 +959,7 @@
 .sky{position:absolute;pointer-events:none}
 @keyframes rain{to{transform:translateY(220px)}}
 @keyframes stars{from{opacity:.45}to{opacity:.9}}
+@media (prefers-contrast:more){ha-card{box-shadow:inset 0 0 0 400px rgba(0,0,0,.5)!important}}
 @media (prefers-reduced-motion:reduce){.sky{animation:none!important}}`,
     ...card({
       padding: '20px', 'min-height': '210px', 'box-sizing': 'border-box',
@@ -1076,6 +1086,12 @@
       : `linear-gradient(${veil}, ${veil}), ${spot('60% 45% at 10% 6%', a)}, ${spot('55% 40% at 92% 22%', b)}, ${spot('70% 50% at 50% 100%', d)}, var(--primary-background-color)`;
   };
   const spacer = { type: 'custom:button-card', template: 'th_plain', grid_options: { columns: 'full' }, ...card({ height: '90px' }) };
+
+  // Another theme can have a gradient, a picture or "none" as card background. That can't be mixed, so then its plain card colour is used.
+  const plainColour = (own) => {
+    const s = document.documentElement.style, bg = getComputedStyle(document.documentElement).getPropertyValue('--ha-card-background').trim();
+    if (own || !bg || (bg !== 'none' && window.CSS.supports('color', bg))) s.removeProperty(`--${ID}-card`); else s.setProperty(`--${ID}-card`, 'var(--card-background-color)');
+  };
 
   function buildView(key, c) {
     const cols = content[key](c);
@@ -1691,7 +1707,7 @@
         this.attachShadow({ mode: 'open' }).innerHTML = `<style>
 :host{display:block;border-radius:20px;overflow:hidden;background:color-mix(in srgb,${CARD} var(--${ID}-glass,74%),transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
 border:.5px solid var(--${ID}-line,rgba(255,255,255,.26));box-shadow:var(--${ID}-shadow,inset 0 1px 0 rgba(255,255,255,.25),0 6px 20px rgba(0,0,0,.09));box-sizing:border-box}
-@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){:host{background:${CARD};-webkit-backdrop-filter:none;backdrop-filter:none}}
+${SOLID}{:host{background:${CARD};-webkit-backdrop-filter:none;backdrop-filter:none}}
 #in{--ha-card-background:transparent;--ha-card-border-width:0px;--ha-card-box-shadow:none;--ha-card-backdrop-filter:none;--ha-card-border-radius:20px;--ha-card-features-border-radius:10px}</style><div id="in"></div>`;
       }
       this._build(config);
@@ -1877,6 +1893,7 @@ border:.5px solid var(--${ID}-line,rgba(255,255,255,.26));box-shadow:var(--${ID}
     const lang = hass.locale?.language || 'en', tf = hass.locale?.time_format;
     const h24 = tf === '24' || (tf !== '12' && !new Date(2020, 1, 1, 15).toLocaleTimeString(tf === 'system' ? undefined : lang).startsWith('3'));
     const motion = cfg.animations !== false;
+    plainColour(hass.themes?.themes?.[NAME]);
     const c = { cfg, hass, admin: !!hass.user?.is_admin, home, has, power, car, keys, t, lang, h24, desktop, kiosk, motion, name: cfg.name || t.home, theme: hass.themes?.themes?.[NAME] ? NAME : undefined };
     return { title: c.name, ...(found.kiosk ? { kiosk_mode: { hide_header: hide, hide_sidebar: hide } } : {}), button_card_templates: templates(desktop, motion, t.say), views: [...keys.map((k) => buildView(k, c)), ...[].concat(cfg.extra_views || [])] };
   }

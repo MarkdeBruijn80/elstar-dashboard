@@ -132,7 +132,7 @@ Tik op een kamer om hem te openen. Je ziet de scènes, het klimaat, de ramen, la
 - Elke knop werkt ook met het toetsenbord: Tab om te verplaatsen, Enter of spatie om te drukken, Escape om een pop-up te sluiten. Een schermlezer leest de naam voor en wat de knop doet.
 - Elk scherm heeft eigen achtergrondkleuren. Op een groot scherm volgt de weerkaart de zon, en als het regent zie je regen.
 
-Heb je je apparaat ingesteld op minder beweging, minder doorzichtigheid of meer contrast, dan volgt Elstar dat. Je kunt de animaties ook uitzetten in de instellingen.
+Heb je je apparaat ingesteld op minder beweging, minder doorzichtigheid of meer contrast, of gebruik je een contrastthema van Windows, dan volgt Elstar dat. Je kunt de animaties ook uitzetten in de instellingen.
 
 Het [stijlboek](docs/style-guide.md) beschrijft elke kleur, maat en beweging (in het Engels).
 
