@@ -93,7 +93,7 @@ Elstar has a few layers, from back to front.
 - **Colour is never alone.** There is always a word or an icon with it.
 - **Small text reaches a contrast of 4.5.** Coloured text is mixed with the text colour: `color-mix(in srgb, var(--th-blue) 60%, var(--primary-text-color))`. That turns darker in light mode and lighter in dark mode. The icon keeps the full colour.
 - **Secondary text on glass or on the background** is 76% of the text colour instead of the theme's grey. A graph can't read a mixed colour, so its numbers get a plain grey: `th-axis`.
-- **Icon circle:** the icon in full colour, the circle in the same colour at 18%.
+- **Icon circle:** the icon in full colour, the circle in the same colour at 18%, without an edge. This goes for rows, for Home Assistant's own tiles and for the circles in an energy flow. An edge is only there when it tells you something, such as the ring around Home that shows where the power comes from. Key figures, chips and the navigation have an icon without a circle.
 - Never use `th-amber` for text on white.
 
 ### Every view has its own light
@@ -259,7 +259,7 @@ A system card for one car. The row says what happens now or next: "Charging · 1
 
 ![Thermostat](images/thermostat.webp)
 
-Lights, thermostats, covers and fans use Home Assistant's own tile card, so they work the way you know. Amber is for light, orange for heating, blue for covers and fans. The control sits next to the name. On the climate view, a thermostat opens its own room, and the list of other rooms leaves out the ones that already have a thermostat above it.
+Lights, thermostats, covers and fans use Home Assistant's own tile card, so they work the way you know. Amber is for light, orange for heating, blue for covers and fans. The control sits next to the name. Home Assistant only draws the circle behind an icon that can be pressed, so on a thermostat, cover or media player the icon opens the same as the rest of the tile. On the climate view, a thermostat opens its own room, and the list of other rooms leaves out the ones that already have a thermostat above it.
 
 ![Lock](images/lock.webp)
 

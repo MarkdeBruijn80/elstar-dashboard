@@ -670,7 +670,9 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
 
   const h1 = (x) => x.charAt(0).toUpperCase() + x.slice(1);
   const trim = (name, area) => (name.toLowerCase().startsWith(`${area.toLowerCase()} `) ? name.slice(area.length + 1) : name);
-  const tile = (entity, more = {}) => ({ type: 'tile', entity, grid_options: { columns: 'full' }, ...more });
+  // Home Assistant only draws the circle behind an icon that can be pressed. Lights, fans and switches have that by themselves; on the others the icon does the same as the rest of the tile.
+  const SWITCHES = ['light', 'fan', 'switch', 'input_boolean'];
+  const tile = (entity, more = {}) => ({ type: 'tile', entity, grid_options: { columns: 'full' }, ...(SWITCHES.includes(entity.split('.')[0]) ? {} : { icon_tap_action: more.tap_action || { action: 'more-info' } }), ...more });
   const pair = (list) => (list.length ? [{ type: 'grid', columns: 2, square: false, cards: list, grid_options: { columns: 'full' } }] : []);
 
   const roomPopup = (c, x) => {
@@ -863,6 +865,11 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
 
   // The highlight of the current view hides through this variable while the gliding one is on its way.
   const pill = (c) => ({ background: `var(--${ID}-pill, ${c})`, transition: 'none' });
+  // The circles of an energy flow look like every other icon circle: filled, without an edge. Home keeps its ring, because that shows where the power comes from.
+  const FLOW = [['solar', '--energy-solar-color'], ['grid', '--circle-grid-color,var(--energy-grid-consumption-color)'], ['battery', '--circle-battery-color,var(--energy-battery-out-color)'], ['gas', '--energy-gas-color'], ['water', '--energy-water-color'], ['low-carbon', '--non-fossil-color,var(--energy-non-fossil-color)'],
+    ['individual-top', '--individual-left-top-color'], ['individual-bottom', '--individual-left-bottom-color'], ['individual-right-top', '--individual-right-top-color'], ['individual-right-bottom', '--individual-right-bottom-color']]
+    .map(([k, x]) => `.circle-container.${k} .circle{border-color:transparent;background:color-mix(in srgb,var(${x}) 18%,transparent) border-box}.circle-container.${k} .circle>:is(ha-icon,ha-svg-icon):not(.small){color:var(${x})!important}`).join('')
+    + '.circle-container.home .circle{background:color-mix(in srgb,var(--primary-text-color) 7%,transparent)}';
   const NO_RIPPLE = 'ha-ripple{display:none}';
   const HERE = `${FORCED}{ha-card{outline:2px solid Highlight;outline-offset:-2px}}`;
 
@@ -996,7 +1003,7 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
           home: { name: c.name, color_icon: 'solar' },
           ...(c.power.devices.length ? { individual: c.power.devices.slice(0, 2).map((x, i) => ({ entity: x.e, name: x.n, icon: c.hass.states[x.e]?.attributes.icon || 'mdi:power-plug', color: ['#FF9F0A', '#0A84FF'][i], display_zero: false })) } : {}),
         },
-      }, { sum, css: '.label{max-width:108px!important;margin:0 -14px!important}' })] : [];
+      }, { sum, css: `.label{max-width:108px!important;margin:0 -14px!important}${FLOW}` })] : [];
       const W = (e, icon, color, name, plus, minus, none = '') => rowOf((h, d) => { const w = h.pw(d.e); return h.row(d.i, w ? h.C[d.c] : h.C.grey, d.n, w > 0 ? d.p : w < 0 ? d.m : w === 0 ? d.z : '', w === undefined ? '–' : h.watt(Math.abs(w)).join(' '), false); }, { e, i: icon, c: color, n: name, p: plus, m: minus, z: none }, Array.isArray(e) ? { action: 'navigate', navigation_path: '/energy' } : { action: 'more-info', entity: e });
       const rows = [
         ...(P ? [rowOf((h, d) => h.row('mdi:cash-multiple', h.C.blue, d.n, '', h.ok(d.e) ? `${h.num(h.n(d.e), 2)} ${h.a(d.e, 'unit_of_measurement') || ''}` : '–', false), { e: P, n: t.price_now }, { action: 'more-info', entity: P })] : []),
@@ -1012,7 +1019,7 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
       const day = powerChart(c, c.power);
       const g = (type, o = {}) => glass({ type, ...o });
       const now = [title(c, 'energy'), ...(flow.length || rows.length || c.car ? [cap(t.now)] : []), ...flow, ...(c.car ? [carCard(c)] : []), ...(rows.length ? [group(rows)] : [])];
-      const period = c.has.energy ? [cap(t.period), g('energy-date-selection'), g('energy-distribution', { link_dashboard: true }), g('energy-usage-graph'), ...(c.has.gas ? [g('energy-gas-graph')] : []), ...(c.has.water ? [g('energy-water-graph')] : []), ...(c.has.devices ? [g('energy-devices-graph')] : [])] : [];
+      const period = c.has.energy ? [cap(t.period), g('energy-date-selection'), glass({ type: 'energy-distribution', link_dashboard: true }, { css: `${FLOW}.circle-container.grid .circle .return{color:color-mix(in srgb,var(--energy-grid-return-color) 60%,var(--primary-text-color))}.circle-container.grid .circle .consumption{color:color-mix(in srgb,var(--energy-grid-consumption-color) 60%,var(--primary-text-color))}` }), g('energy-usage-graph'), ...(c.has.gas ? [g('energy-gas-graph')] : []), ...(c.has.water ? [g('energy-water-graph')] : []), ...(c.has.devices ? [g('energy-devices-graph')] : [])] : [];
       return [now, period, [...using, ...(day.length ? [cap(t.last24), ...day] : [])]].filter((x) => x.length);
     },
     climate: (c) => {
@@ -1726,7 +1733,14 @@ ${SOLID}{:host{background:${CARD};-webkit-backdrop-filter:none;backdrop-filter:n
       el.layout = 'grid';
       box.replaceChildren(el);
       this._card = el;
-      if (config.css) Promise.resolve(el.updateComplete).then(() => el.shadowRoot?.append(Object.assign(document.createElement('style'), { textContent: config.css })));
+      // Some cards of Home Assistant load late and have no inside yet; try again for ten seconds.
+      const sheet = new CSSStyleSheet(); // a <style> disappears when such a card draws itself again
+      sheet.replaceSync(config.css || '');
+      const dress = (left) => {
+        if (el.shadowRoot) el.shadowRoot.adoptedStyleSheets = [...el.shadowRoot.adoptedStyleSheets, sheet];
+        else if (left && this._config === config) setTimeout(() => dress(left - 1), 100);
+      };
+      if (config.css) Promise.resolve(el.updateComplete).then(() => dress(100));
       if (config.reveal) this._reveal(el, box);
     }
     set hass(hass) { this._hass = hass; if (this._card) this._card.hass = this._sum(hass); }

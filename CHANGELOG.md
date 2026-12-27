@@ -7,6 +7,10 @@ New:
 - Your electric car, if you have one. A row on Energy, under More and, while it is plugged in, on the home page shows whether it charges, when it starts and when it is ready. The pop-up has the battery, the range and the charging plan, and lets you set the mode, the target and the departure time. Choose your sensors under **Electric car** in the settings. Elstar shows and sets, your own automations or charger do the charging.
 - A setting with two to four options is a row of buttons that shows every option at once.
 
+Changed:
+
+- Every icon stands in a filled circle now. Thermostats, covers, media players and locks with a code had none, and the circles in the energy flow had an edge. Only Home keeps its ring, because it shows where the power comes from.
+
 Fixed:
 
 - On a large screen the weather card showed white text on white when the device asks for less transparency or more contrast. It keeps its own sky now, and with more contrast that sky is darker. Thanks to Wildvirus for finding the cause ([#2](https://github.com/Mrtnvw/elstar-dashboard/issues/2)).
