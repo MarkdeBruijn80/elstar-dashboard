@@ -10,6 +10,9 @@ New:
 Changed:
 
 - Every icon stands in a filled circle now. Thermostats, covers, media players and locks with a code had none, and the circles in the energy flow had an edge. Only Home keeps its ring, because it shows where the power comes from.
+- On Energy each source has one colour on every card and graph: solar amber, the grid blue, power you return purple. Power from the grid used to have two shades of blue, and returned power was green in one place and purple in another. The solar icon is the same everywhere too.
+- Thermostats, lights, covers and other tiles of Home Assistant have the same text size and grey second line as the other rows.
+- "All lights off" is amber like the lights, automations have one colour, and the card to pick a date is as high as the cards around it.
 
 Fixed:
 

@@ -276,6 +276,8 @@ ${FORCED}{.sw{box-sizing:border-box;border:1px solid ButtonText}.sw div{top:1px;
     },
     custom_fields: Object.fromEntries(rows.map((r, i) => [`r${i}`, { card: { type: 'custom:button-card', template: i ? 'th_cell_sep' : 'th_cell', ...r } }])),
   });
+  // Name and second line of a native tile, as in our own rows.
+  const TILE = '--ha-tile-info-primary-font-size:15px;--ha-tile-info-primary-font-weight:500;--ha-tile-info-primary-letter-spacing:normal;--ha-tile-info-secondary-font-size:13px;--ha-tile-info-secondary-letter-spacing:normal;--ha-tile-info-secondary-color:var(--secondary-text-color)';
   // Cards that are not ours sit in the same glass through this wrapper, so no card-mod is needed.
   const glass = (inner, more = {}) => ({ type: `custom:${ID}-glass`, card: inner, grid_options: { columns: 'full' }, ...more });
   // A row with a switch. The motion part lets it answer at once; without it the card waits for Home Assistant.
@@ -396,7 +398,7 @@ ${FORCED}{.sw{box-sizing:border-box;border:1px solid ButtonText}.sw div{top:1px;
     if (d.kind === 'power') {
       icon = 'mdi:lightning-bolt'; color = h.C.blue;
       const w = h.pw(d.e);
-      if (w === undefined) value = '–'; else { [value, unit] = h.watt(Math.abs(w)); if (w < 0) { label = d.back; tint = `color-mix(in srgb, ${h.C.green} 58%, var(--primary-text-color))`; } }
+      if (w === undefined) value = '–'; else { [value, unit] = h.watt(Math.abs(w)); if (w < 0) { label = d.back; tint = `color-mix(in srgb, ${h.C.purple} 58%, var(--primary-text-color))`; } }
       if (d.price && h.ok(d.price)) label = `${w < 0 ? `${d.back} · ` : ''}${h.num(h.n(d.price), 2)} ${h.a(d.price, 'unit_of_measurement') || ''}`;
     } else if (d.kind === 'temp') {
       icon = 'mdi:thermometer'; color = h.C.teal;
@@ -471,7 +473,7 @@ ${FORCED}{.sw{box-sizing:border-box;border:1px solid ButtonText}.sw div{top:1px;
       else if (k === 'timer' && x === 'active') { const f = h.date(h.a(e, 'finishes_at')); A.push(['mdi:timer-outline', h.C.orange, `${n}${f ? ` · ${h.hm(f)}` : ''}`]); }
     }
     const sun = d.solar && h.pw(d.solar);
-    if (sun > 0) A.push(['mdi:solar-power-variant', h.C.amber, `${d.t.solar} · ${h.watt(sun).join(' ')}`]);
+    if (sun > 0) A.push(['mdi:solar-power', h.C.amber, `${d.t.solar} · ${h.watt(sun).join(' ')}`]);
     return A.map(([i, c, x]) => `<span class="chip" style="max-width:100%;box-sizing:border-box"><ha-icon icon="${i}" style="color:${c}"></ha-icon><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h.esc(x)}</span></span>`).join('');
   };
   const chips = (hass, home, power, t) => {
@@ -581,7 +583,7 @@ ${FORCED}{.sw{box-sizing:border-box;border:1px solid ButtonText}.sw div{top:1px;
     const G = [].concat(grid || []), S = [].concat(solar || []);
     return [chart(c.lang, [
       ...feeds(G, 'grid'), ...feeds(S, 'solar'),
-      ...(G.length ? [...serie(G, 'grid', c.t.from_grid, '10,132,255', 'y > 0 ? y : 0'), ...serie(G, 'grid', c.t.to_grid, '48,209,88', 'y < 0 ? y : 0', true)] : []),
+      ...(G.length ? [...serie(G, 'grid', c.t.from_grid, '10,132,255', 'y > 0 ? y : 0'), ...serie(G, 'grid', c.t.to_grid, '191,90,242', 'y < 0 ? y : 0', true)] : []),
       ...(S.length ? [serie(S, 'solar', c.t.solar, '255,159,10')[1]] : []),
     ], 190, { ticksuffix: ' kW', tickformat: '.1~f', zeroline: true, zerolinecolor: 'rgba(142,142,147,0.35)', zerolinewidth: 1, rangemode: 'tozero' },
     { showlegend: true, margin: { l: 48, r: 12, t: 26, b: 24, pad: 0 }, legend: { orientation: 'h', x: 0, xanchor: 'left', y: 1, yanchor: 'bottom', font: { size: 12 }, bgcolor: 'rgba(0,0,0,0)', itemwidth: 30, itemclick: 'toggle', itemdoubleclick: false } })];
@@ -646,7 +648,7 @@ ${FORCED}{.sw{box-sizing:border-box;border:1px solid ButtonText}.sw div{top:1px;
     width_desktop: desktop ? '620px' : '540px', bg_opacity: desktop ? '55' : '74', bg_blur: desktop ? '18' : '22',
     // Native tiles inside the pop-up take their colour and corners from these variables; no card-mod needed.
     styles: `.bubble-pop-up, .bubble-pop-up-background { border-radius: 38px 38px 0 0 !important; }
-.bubble-pop-up-container { padding-bottom: ${desktop ? 28 : 130}px !important; --${ID}-glass: 100%; --${ID}-line: transparent; --${ID}-shadow: none; --ha-card-background: ${pane(CELL, '78%')}; --ha-card-border-radius: 20px; --ha-card-border-width: 0px; --ha-card-box-shadow: none; --ha-card-features-border-radius: 10px; }
+.bubble-pop-up-container { padding-bottom: ${desktop ? 28 : 130}px !important; --${ID}-glass: 100%; --${ID}-line: transparent; --${ID}-shadow: none; --ha-card-background: ${pane(CELL, '78%')}; --ha-card-border-radius: 20px; --ha-card-border-width: 0px; --ha-card-box-shadow: none; --ha-card-features-border-radius: 10px; ${TILE} }
 ${SOLID}{.bubble-pop-up-container{--${ID}-pane:100%;--secondary-text-color:${SOFT}}.bubble-pop-up-background{background-color:var(--primary-background-color)!important}.bubble-pop-up,.bubble-pop-up-background{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid CanvasText}}`,
     cards: [{
@@ -735,7 +737,7 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
 
   const lightsPopup = (c) => {
     const { home, t } = c, st = (id) => c.hass.states[id].attributes;
-    const cards = [group([rowOf((h, d, states) => { const k = d.l.filter((e) => states[e] && states[e].state === 'on').length; return h.row('mdi:lightbulb-group-off', k ? h.C.orange : h.C.grey, d.x, '', `${k} ${d.on}`, false); }, { l: home.lights, x: t.turn_off_all, on: t.on }, { action: 'perform-action', perform_action: 'light.turn_off', target: { entity_id: home.lights }, confirmation: { text: t.turn_off_confirm } })], 'thp')];
+    const cards = [group([rowOf((h, d, states) => { const k = d.l.filter((e) => states[e] && states[e].state === 'on').length; return h.row('mdi:lightbulb-group-off', k ? h.C.amber : h.C.grey, d.x, '', `${k} ${d.on}`, false); }, { l: home.lights, x: t.turn_off_all, on: t.on }, { action: 'perform-action', perform_action: 'light.turn_off', target: { entity_id: home.lights }, confirmation: { text: t.turn_off_confirm } })], 'thp')];
     for (const x of home.areas.filter((q) => q.lights.length)) {
       cards.push(caption(x.name), ...pair(x.lights.map((id) => ({ type: 'tile', entity: id, name: h1(trim(st(id).friendly_name || id, x.name)), color: 'amber', tap_action: { action: 'toggle' }, icon_tap_action: { action: 'toggle' } }))));
     }
@@ -875,6 +877,9 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
     ['individual-top', '--individual-left-top-color'], ['individual-bottom', '--individual-left-bottom-color'], ['individual-right-top', '--individual-right-top-color'], ['individual-right-bottom', '--individual-right-bottom-color']]
     .map(([k, x]) => `.circle-container.${k} .circle{border-color:transparent;background:color-mix(in srgb,var(${x}) 18%,transparent) border-box}.circle-container.${k} .circle>:is(ha-icon,ha-svg-icon):not(.small){color:var(${x})!important}`).join('')
     + '.circle-container.home .circle{background:color-mix(in srgb,var(--primary-text-color) 7%,transparent)}';
+  // One colour per source on the whole energy view. Home Assistant has its own shades for the graphs, so the glass around them passes ours on.
+  const ENERGY = { solar: `var(--th-amber, ${COLOR.amber})`, grid: `var(--th-blue, ${COLOR.blue})`, back: `var(--th-purple, ${COLOR.purple})`, battery: `var(--th-green, ${COLOR.green})` };
+  const ENERGY_VARS = { '--energy-solar-color': ENERGY.solar, '--energy-grid-consumption-color': ENERGY.grid, '--energy-grid-return-color': ENERGY.back, '--energy-battery-out-color': ENERGY.battery };
   const NO_RIPPLE = 'ha-ripple{display:none}';
   const HERE = `${FORCED}{ha-card{outline:2px solid Highlight;outline-offset:-2px}}`;
 
@@ -1002,9 +1007,9 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
       const flow = c.has.flow && (grid || solar) ? [glass({
         type: 'custom:power-flow-card-plus', kilo_threshold: 1000, kilo_decimals: 1, base_decimals: 0, min_flow_rate: 0.75, max_flow_rate: 6, clickable_entities: !Object.keys(sum).length, display_zero_lines: { mode: 'grey_out' },
         entities: {
-          ...(grid ? { grid: { entity: one('grid', grid), name: t.grid, color: { consumption: '#0A84FF', production: '#30D158' }, display_state: 'one_way', color_circle: 'color_dynamically', color_value: false } } : {}),
-          ...(solar ? { solar: { entity: one('solar', solar), name: t.solar, color: '#FF9F0A', display_zero_state: true } } : {}),
-          ...(battery ? { battery: { entity: one('battery', battery), name: t.battery, color: { consumption: '#30D158', production: '#30D158' } } } : {}),
+          ...(grid ? { grid: { entity: one('grid', grid), name: t.grid, color: { consumption: ENERGY.grid, production: ENERGY.back }, display_state: 'one_way', color_circle: 'color_dynamically', color_value: false } } : {}),
+          ...(solar ? { solar: { entity: one('solar', solar), name: t.solar, icon: 'mdi:solar-power', color: ENERGY.solar, display_zero_state: true } } : {}),
+          ...(battery ? { battery: { entity: one('battery', battery), name: t.battery, color: { consumption: ENERGY.battery, production: ENERGY.battery } } } : {}),
           home: { name: c.name, color_icon: 'solar' },
           ...(c.power.devices.length ? { individual: c.power.devices.slice(0, 2).map((x, i) => ({ entity: x.e, name: x.n, icon: c.hass.states[x.e]?.attributes.icon || 'mdi:power-plug', color: ['#FF9F0A', '#0A84FF'][i], display_zero: false })) } : {}),
         },
@@ -1013,7 +1018,7 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
       const rows = [
         ...(P ? [rowOf((h, d) => h.row('mdi:cash-multiple', h.C.blue, d.n, '', h.ok(d.e) ? `${h.num(h.n(d.e), 2)} ${h.a(d.e, 'unit_of_measurement') || ''}` : '–', false), { e: P, n: t.price_now }, { action: 'more-info', entity: P })] : []),
         ...(grid ? [W(grid, 'mdi:transmission-tower', 'blue', t.grid, t.from_grid, t.to_grid)] : []),
-        ...(solar ? [W(solar, 'mdi:solar-power-variant', 'amber', t.solar, '', '', t.no_sun)] : []),
+        ...(solar ? [W(solar, 'mdi:solar-power', 'amber', t.solar, '', '', t.no_sun)] : []),
         ...(battery ? [W(battery, 'mdi:home-battery-outline', 'green', t.battery, t.discharging, t.charging)] : []),
       ];
       const using = c.power.devices.length ? [cap(t.using), btn('th', (h, d) => {
@@ -1022,9 +1027,9 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
         return L.map((x) => `<div style="padding:5px 0"><div class="row"><div class="tx" style="padding-left:6px"><div style="display:flex"><div class="nm" style="flex:1">${h.esc(x.n)}</div><div class="vl">${h.watt(x.w).join(' ')}</div></div><div style="height:6px;border-radius:3px;background:var(--secondary-background-color);overflow:hidden;margin-top:6px"><div style="height:100%;border-radius:3px;background:${h.C.blue};width:${Math.max(3, (100 * x.w) / L[0].w)}%"></div></div></div></div></div>`).join('');
       }, { l: c.power.devices, none: t.using_none })] : [];
       const day = powerChart(c, c.power);
-      const g = (type, o = {}) => glass({ type, ...o });
+      const g = (type) => glass({ type }, { vars: ENERGY_VARS });
       const now = [title(c, 'energy'), ...(flow.length || rows.length || c.car ? [cap(t.now)] : []), ...flow, ...(c.car ? [carCard(c)] : []), ...(rows.length ? [group(rows)] : [])];
-      const period = c.has.energy ? [cap(t.period), g('energy-date-selection'), glass({ type: 'energy-distribution', link_dashboard: true }, { css: `${FLOW}.circle-container.grid .circle .return{color:color-mix(in srgb,var(--energy-grid-return-color) 60%,var(--primary-text-color))}.circle-container.grid .circle .consumption{color:color-mix(in srgb,var(--energy-grid-consumption-color) 60%,var(--primary-text-color))}` }), g('energy-usage-graph'), ...(c.has.gas ? [g('energy-gas-graph')] : []), ...(c.has.water ? [g('energy-water-graph')] : []), ...(c.has.devices ? [g('energy-devices-graph')] : [])] : [];
+      const period = c.has.energy ? [cap(t.period), glass({ type: 'energy-date-selection' }, { css: '.card-content{padding:8px 16px!important}' }), glass({ type: 'energy-distribution', link_dashboard: true }, { vars: ENERGY_VARS, css: `${FLOW}.circle-container.grid .circle .return{color:color-mix(in srgb,var(--energy-grid-return-color) 60%,var(--primary-text-color))}.circle-container.grid .circle .consumption{color:color-mix(in srgb,var(--energy-grid-consumption-color) 60%,var(--primary-text-color))}` }), g('energy-usage-graph'), ...(c.has.gas ? [g('energy-gas-graph')] : []), ...(c.has.water ? [g('energy-water-graph')] : []), ...(c.has.devices ? [g('energy-devices-graph')] : [])] : [];
       return [now, period, [...using, ...(day.length ? [cap(t.last24), ...day] : [])]].filter((x) => x.length);
     },
     climate: (c) => {
@@ -1058,7 +1063,7 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
         ...(home.lights.length ? [rowOf((h, d) => { const k = d.l.filter((e) => h.on(e)).length; return h.row('mdi:lightbulb-group', k ? h.C.amber : h.C.grey, d.x, `${k} ${k === 1 ? d.one : d.many}`, '', true); }, { l: home.lights, x: t.all_lights, one: t.lamp_on, many: t.lamps_on }, pop(`${ID}-lights`))] : []),
         ...(c.car ? [carRow(c, true)] : []),
         rowOf((h, d) => { const x = d.b && h.date(h.s(d.b)); return h.row('mdi:shield-check-outline', h.C.green, d.x, x ? `${d.k} ${h.ago(x)}` : '', '', true); }, { x: t.status, b: home.backup, k: t.backup }, pop(`${ID}-status`)),
-        ...(admin ? [rowOf((h, d) => h.row('mdi:robot-outline', h.C.blue, d.x, '', String(d.n), true), { x: t.automations, n: home.automations.length }, { action: 'navigate', navigation_path: '/config/automation/dashboard' })] : []),
+        ...(admin ? [rowOf((h, d) => h.row('mdi:robot-outline', h.C.indigo, d.x, '', String(d.n), true), { x: t.automations, n: home.automations.length }, { action: 'navigate', navigation_path: '/config/automation/dashboard' })] : []),
         ...(admin ? [nav('mdi:cog-outline', 'grey', t.settings, { action: 'navigate', navigation_path: '/config/dashboard' })] : []),
       ])];
       const modes = home.modes.length ? [cap('modes'), group(home.modes.map((e) => switchRow(e, st(e).friendly_name || e, st(e).icon || 'mdi:toggle-switch-outline', 'teal')))] : [];
@@ -1745,12 +1750,13 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
       if (!config?.card) throw new Error('card is required');
       this._config = config;
       if (config.desktop) this.style.setProperty(`--${ID}-glass`, 'var(--th-glass, 80%)');
+      for (const [k, v] of Object.entries(config.vars || {})) this.style.setProperty(k, v);
       if (!this.shadowRoot) {
         this.attachShadow({ mode: 'open' }).innerHTML = `<style>
 :host{display:block;border-radius:20px;overflow:hidden;background:color-mix(in srgb,${CARD} var(--${ID}-glass,74%),transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
 border:.5px solid var(--${ID}-line,rgba(255,255,255,.26));box-shadow:var(--${ID}-shadow,inset 0 1px 0 rgba(255,255,255,.25),0 6px 20px rgba(0,0,0,.09));box-sizing:border-box}
 ${SOLID}{:host{background:${CARD};-webkit-backdrop-filter:none;backdrop-filter:none}}
-#in{--ha-card-background:transparent;--ha-card-border-width:0px;--ha-card-box-shadow:none;--ha-card-backdrop-filter:none;--ha-card-border-radius:20px;--ha-card-features-border-radius:10px}</style><div id="in"></div>`;
+#in{--ha-card-background:transparent;--ha-card-border-width:0px;--ha-card-box-shadow:none;--ha-card-backdrop-filter:none;--ha-card-border-radius:20px;--ha-card-features-border-radius:10px;${TILE}}</style><div id="in"></div>`;
       }
       this._build(config);
     }

@@ -80,12 +80,12 @@ Elstar has a few layers, from back to front.
 |---|---|---|---|
 | `th-orange` | `#E07800` | `#FF9F0A` | heat is being made; something needs attention |
 | `th-amber` | `#FF9F0A` | `#FF9F0A` | light, scenes, sun |
-| `th-blue` | `#007AFF` | `#0A84FF` | cold, power, appliances; the current view |
+| `th-blue` | `#007AFF` | `#0A84FF` | cold, power from the grid, appliances; the current view |
 | `th-green` | `#28A745` | `#30D158` | fine, on, at home |
 | `th-red` | `#FF3B30` | `#FF453A` | danger, failure, a heavy action |
 | `th-teal` | `#0E8FA8` | `#40C8E0` | indoor temperature, modes |
-| `th-purple` | `#9A3CC9` | `#BF5AF2` | calendar |
-| `th-indigo` | `#5856D6` | `#5E5CE6` | people without a photo, kiosk mode |
+| `th-purple` | `#9A3CC9` | `#BF5AF2` | calendar, power you return to the grid |
+| `th-indigo` | `#5856D6` | `#5E5CE6` | people without a photo, kiosk mode, automations |
 | `th-pink` | `#E8336B` | `#FF375F` | media, personal |
 | `th-grey` | `#7A7A7F` | `#8D8D93` | off, neutral, unknown |
 
@@ -94,6 +94,8 @@ Elstar has a few layers, from back to front.
 - **Small text reaches a contrast of 4.5.** Coloured text is mixed with the text colour: `color-mix(in srgb, var(--th-blue) 60%, var(--primary-text-color))`. That turns darker in light mode and lighter in dark mode. The icon keeps the full colour.
 - **Secondary text on glass or on the background** is 76% of the text colour instead of the theme's grey. A graph can't read a mixed colour, so its numbers get a plain grey: `th-axis`.
 - **Icon circle:** the icon in full colour, the circle in the same colour at 18%, without an edge. This goes for rows, for Home Assistant's own tiles and for the circles in an energy flow. An edge is only there when it tells you something, such as the ring around Home that shows where the power comes from. Key figures, chips and the navigation have an icon without a circle.
+- **One source of power, one colour**, on every card and graph of the energy view: `th-amber` for solar, `th-blue` for power from the grid, `th-purple` for power you return and `th-green` for what comes out of a battery. The glass around Home Assistant's energy cards passes these colours on.
+- **The same thing has the same icon and colour everywhere.** Solar is `mdi:solar-power`, a lamp is amber also when the button turns it off, and an automation is indigo.
 - Never use `th-amber` for text on white.
 
 ### Every view has its own light
@@ -259,7 +261,7 @@ A system card for one car. The row says what happens now or next: "Charging · 1
 
 ![Thermostat](images/thermostat.webp)
 
-Lights, thermostats, covers and fans use Home Assistant's own tile card, so they work the way you know. Amber is for light, orange for heating, blue for covers and fans. The control sits next to the name. Home Assistant only draws the circle behind an icon that can be pressed, so on a thermostat, cover or media player the icon opens the same as the rest of the tile. On the climate view, a thermostat opens its own room, and the list of other rooms leaves out the ones that already have a thermostat above it.
+Lights, thermostats, covers and fans use Home Assistant's own tile card, so they work the way you know. The name and the second line have the same size and colour as in a row (15 and 13 px). Amber is for light, orange for heating, blue for covers and fans. The control sits next to the name. Home Assistant only draws the circle behind an icon that can be pressed, so on a thermostat, cover or media player the icon opens the same as the rest of the tile. On the climate view, a thermostat opens its own room, and the list of other rooms leaves out the ones that already have a thermostat above it.
 
 ![Lock](images/lock.webp)
 
