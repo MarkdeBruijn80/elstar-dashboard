@@ -1593,10 +1593,10 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
   function startKeys() {
     const guard = (fn) => (...a) => { try { return fn(...a); } catch (e) { console.warn(ID, e); return undefined; } };
     const sheet = new CSSStyleSheet();
-    // A room tile holds a second button, so there its text is the button, and the ring goes around the whole tile.
+    // A card with another button in it, such as a room tile or the status card: there its own text is the button, and the ring goes around the whole card.
     sheet.replaceSync(`[data-key]{scroll-margin:72px 0 110px}[data-key]:focus{outline:none}
-[data-key]:focus-visible,ha-card:has(#txt[data-key]:focus-visible){outline:3px solid ${v('blue')};outline-offset:-3px}
-[data-key=out]:focus-visible{outline-offset:2px}[data-key=row]:focus-visible{border-radius:20px!important}#txt[data-key]:focus-visible{outline:none}`);
+[data-key]:focus-visible,ha-card:has([data-key=text]:focus-visible){outline:3px solid ${v('blue')};outline-offset:-3px}
+[data-key=out]:focus-visible{outline-offset:2px}[data-key=row]:focus-visible{border-radius:20px!important}[data-key=text]:focus-visible{outline:none}`);
     const outer = (el) => { const h = el.getRootNode().host; return h?.localName === 'button-card' ? h : null; };
     const ours = (el) => { for (let c = el; c; c = outer(c)) if (c._config?.[ID] === true) return true; return false; };
     const button = (el) => el.shadowRoot?.querySelector('[data-key]');
@@ -1616,7 +1616,7 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
     const onFocus = guard((e) => {
       const x = e.currentTarget, el = x.getRootNode().host;
       at = { el, find: place(el) };
-      if (x.id !== 'txt') x.dataset.key = x.offsetHeight <= 44 ? 'out' : getComputedStyle(x).borderRadius === '0px' ? 'row' : 'in'; // room for a ring around a small button
+      if (x.dataset.key !== 'text') x.dataset.key = x.offsetHeight <= 44 ? 'out' : getComputedStyle(x).borderRadius === '0px' ? 'row' : 'in'; // room for a ring around a small button
     });
     function dress(el) {
       const box = el.shadowRoot?.querySelector('ha-card'), c = el._config;
@@ -1625,12 +1625,12 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
       const old = button(el);
       if (own.skip || !a.action || a.action === 'none') { if (old) for (const k of ['data-key', 'tabindex', 'role', 'aria-label', 'aria-checked', 'aria-pressed', 'aria-current', 'aria-haspopup']) old.removeAttribute(k); return; }
       const two = Object.values(c.custom_fields || {}).some((f) => (f?.card?.tap_action?.action || 'none') !== 'none');
-      const x = two ? el.shadowRoot.getElementById('txt') : box, sw = el.shadowRoot.querySelector('.sw');
+      const x = two ? el.shadowRoot.getElementById('txt') || el.shadowRoot.getElementById('c') : box, sw = el.shadowRoot.querySelector('.sw');
       if (!x) return;
       if (!el.shadowRoot.adoptedStyleSheets.includes(sheet)) el.shadowRoot.adoptedStyleSheets = [...el.shadowRoot.adoptedStyleSheets, sheet];
       const states = el._hass?.states || {}, hash = a.action === 'navigate' && String(a.navigation_path).startsWith('#');
       const on = sw ? sw.classList.contains('on') : own.lights ? own.lights.some((e) => states[e]?.state === 'on') : null;
-      if (!x.dataset.key) x.dataset.key = 'in';
+      if (!x.dataset.key) x.dataset.key = two ? 'text' : 'in';
       x.addEventListener('focus', onFocus);
       set(x, 'tabindex', 0);
       set(x, 'role', on !== null ? 'switch' : ['navigate', 'url'].includes(a.action) && !hash && !own.name ? 'link' : 'button');
