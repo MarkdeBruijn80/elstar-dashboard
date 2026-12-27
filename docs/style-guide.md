@@ -215,7 +215,7 @@ Only what is on, running or about to start by itself. Something that waits shows
 
 ![Status card](images/status.webp)
 
-Nothing wrong is one green line. Otherwise there is a line per point, the most serious one first: red for danger and failure, orange for attention. A sensor called "Smoke" does not tell you where to look, so the room is added when the name does not contain it. Something that is often open for a moment, such as a garage door, only counts after ten minutes. Maintenance, such as low batteries, stays in one grey line that names the first and ends with "+2 more". An update of Home Assistant itself comes first in that line, for administrators only. Other updates, which come almost daily, are only counted in the **Updates** row, so the line stays quiet.
+Nothing wrong is one green line. Otherwise there is a line per point, the most serious one first: red for danger and failure, orange for attention. A sensor called "Smoke" does not tell you where to look, so the room is added when the name does not contain it. Something that is often open for a moment, such as a garage door, only counts after ten minutes. Maintenance, such as low batteries, stays in one grey line that names the first and ends with "+2 more". An update of Home Assistant itself comes first in that line, for administrators only. Other updates, which come almost daily, are only counted in the **Updates** row, so the line stays quiet. When an installed update waits for a restart, "Restart needed" comes before everything else in that line. The **Updates** row then names what is waiting, and with nothing left to update it opens the repairs page, where Home Assistant offers the restart.
 
 ### System card
 

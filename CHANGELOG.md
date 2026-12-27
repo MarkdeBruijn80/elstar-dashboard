@@ -17,6 +17,7 @@ Fixed:
 - With a contrast theme in Windows the switches were invisible, so you could not see what was on. Switches, scene buttons, pop-ups and the current view now have a clear outline.
 - With less transparency or more contrast, pop-ups are solid too, and a room with a light on keeps its warm colour.
 - With another theme that has a gradient or nothing as card background, cards lost their background. They now use the plain card colour of that theme.
+- After updating an integration you couldn't see that Home Assistant still had to restart: the Updates row said that everything was up to date. The maintenance line now says "Restart needed", and the Updates row names what is waiting. For administrators only.
 
 ## 0.2.0
 
