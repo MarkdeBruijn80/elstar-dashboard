@@ -267,14 +267,15 @@ ${FORCED}{.sw{box-sizing:border-box;border:1px solid ButtonText}.sw div{top:1px;
   const caption = (text, wall) => btn(wall ? 'th_wall' : 'th_plain', (h, d) => `<div class="cap" style="padding:18px 0 2px 6px">${h.esc(d.text)}</div>`, { text });
 
   // A group: rows that share one glass card, split by thin lines.
+  // `shown` on a row is a template for its display, for a row that isn't always there.
   const group = (rows, template = 'th') => ({
     type: 'custom:button-card', template, grid_options: { columns: 'full' },
     styles: {
       card: css({ padding: '0' }),
       grid: css({ 'grid-template-areas': rows.map((_, i) => `"r${i}"`).join(' '), 'grid-template-columns': '1fr', 'grid-template-rows': rows.map(() => 'auto').join(' ') }),
-      custom_fields: Object.fromEntries(rows.map((_, i) => [`r${i}`, css({ width: '100%' })])),
+      custom_fields: Object.fromEntries(rows.map((r, i) => [`r${i}`, css({ width: '100%', ...(r.shown ? { display: r.shown } : {}) })])),
     },
-    custom_fields: Object.fromEntries(rows.map((r, i) => [`r${i}`, { card: { type: 'custom:button-card', template: i ? 'th_cell_sep' : 'th_cell', ...r } }])),
+    custom_fields: Object.fromEntries(rows.map(({ shown, ...r }, i) => [`r${i}`, { card: { type: 'custom:button-card', template: i ? 'th_cell_sep' : 'th_cell', ...r } }])),
   });
   // Name and second line of a native tile, as in our own rows.
   const TILE = '--ha-tile-info-primary-font-size:15px;--ha-tile-info-primary-font-weight:500;--ha-tile-info-primary-letter-spacing:normal;--ha-tile-info-secondary-font-size:13px;--ha-tile-info-secondary-letter-spacing:normal;--ha-tile-info-secondary-color:var(--secondary-text-color)';
@@ -298,6 +299,12 @@ ${FORCED}{.sw{box-sizing:border-box;border:1px solid ButtonText}.sw div{top:1px;
     };
   };
   const rowOf = (fn, data, tap, more = {}) => ({ custom_fields: { c: js(fn, data) }, ...(tap ? { tap_action: tap } : {}), ...more });
+  // Restarting Home Assistant: hold the row. Without the motion part Home Assistant asks first.
+  const restartRow = (t, motion, name = t.restart) => ({
+    [`${ID}_hold`]: { ...t.hold, ask: t.restart_ask }, tap_action: { action: 'perform-action', perform_action: 'homeassistant.restart', confirmation: { text: t.restart_ask } },
+    custom_fields: { c: js((h, d) => `<div class="row" data-rest="${h.esc(d.b)}">${h.ic('mdi:restart', h.C.red)}<div class="tx"><div class="nm">${h.esc(d.a)}</div><div class="sb">${h.esc(d.b)}</div></div></div>`, { a: name, b: motion ? t.hold.rest : t.restart_rest }) },
+  });
+  const WHEN_DUE = `[[[ return variables.h.due().length ? 'block' : 'none'; ]]]`;
 
   // ---------------------------------------------------------------- reading the home
   const OPENING = ['door', 'window', 'garage_door', 'opening'];
@@ -421,7 +428,7 @@ ${FORCED}{.sw{box-sizing:border-box;border:1px solid ButtonText}.sw div{top:1px;
     return out.map((c) => ({ ...c, grid_options: { columns: w } }));
   };
 
-  const status = (home, t) => btn('th', (h, d, states) => {
+  const statusCard = (home, t) => btn('th', (h, d, states) => {
     // A garage door counts once it has been open for ten minutes: driving in or out is no news.
     const due = (e) => Date.parse(states[e].last_changed) + 6e5, name = (e) => (d.w[e] ? `${d.w[e]} · ` : '') + h.name(e);
     const make = (now) => {
@@ -434,7 +441,7 @@ ${FORCED}{.sw{box-sizing:border-box;border:1px solid ButtonText}.sw div{top:1px;
       if (!top.length) top.push(h.row('mdi:check-circle', h.C.green, d.t.ok, d.t.ok_sub, '', true));
       // One still line: what fits in 32 characters, then "+2 more".
       const low = d.batteries.filter((e) => h.low(e, d.low)).map((e) => `${name(e).replace(/[\s:·-]*(battery( level| low)?|batterij(niveau)?|batterie(stand|ladung)?|akku(stand)?)\s*$/i, '')} ${h.charge(e, d.t.low)}`);
-      low.unshift(...(h.due().length ? [d.t.restart_due] : []), ...h.release(d.ha, true).map((x) => `Update ${x}`));
+      low.unshift(...h.release(d.ha, true).map((x) => `Update ${x}`));
       const fit = [];
       for (const x of low) { if (fit.length && [...fit, x].join(', ').length > 32) break; fit.push(x); }
       const rest = low.length - fit.length;
@@ -442,8 +449,20 @@ ${FORCED}{.sw{box-sizing:border-box;border:1px solid ButtonText}.sw div{top:1px;
     };
     const now = Date.now(), later = d.garage.filter((e) => h.open(e) && due(e) > now).map(due).sort((p, q) => p - q);
     return later.length ? h.steps([now, ...later].map((at) => [at, make(at)])) : make(now);
-  }, { w: home.placed([...home.danger, ...home.openings, ...home.batteries]), danger: home.danger, openings: home.openings, garage: home.garage, batteries: home.batteries, ha: home.ha, low: 20, t: { low: t.low, ok: t.ok, ok_sub: t.ok_sub, open_one: t.open_one, open_many: t.open_many, offline: t.offline, detectors: t.detectors, maintenance: t.maintenance, more_n: t.more_n, restart_due: t.restart_due } },
-  { [`${ID}_due`]: true, tap_action: pop(`${ID}-status`) });
+  }, { w: home.placed([...home.danger, ...home.openings, ...home.batteries]), danger: home.danger, openings: home.openings, garage: home.garage, batteries: home.batteries, ha: home.ha, low: 20, t: { low: t.low, ok: t.ok, ok_sub: t.ok_sub, open_one: t.open_one, open_many: t.open_many, offline: t.offline, detectors: t.detectors, maintenance: t.maintenance, more_n: t.more_n } },
+  { tap_action: pop(`${ID}-status`) });
+  // For administrators, with a row under the maintenance line to restart from here. It only shows while something waits for a restart.
+  const status = (home, t, admin, motion) => {
+    const box = statusCard(home, t);
+    return !admin ? box : {
+      ...box, [`${ID}_due`]: true,
+      styles: {
+        grid: css({ 'grid-template-areas': '"c" "rs"', 'grid-template-rows': 'auto auto' }),
+        custom_fields: { rs: css({ display: WHEN_DUE, margin: '10px -16px -14px -10px' }) },
+      },
+      custom_fields: { ...box.custom_fields, rs: { card: { type: 'custom:button-card', template: 'th_cell_sep', ...restartRow(t, motion, t.restart_due) } } },
+    };
+  };
 
   const heating = (home, t) => btn('th', (h, d) => {
     const doing = (...k) => d.c.filter(([e]) => h.ok(e) && h.s(e) !== 'off' && k.includes(h.a(e, 'hvac_action'))).map(([, nm]) => nm).join(', ');
@@ -766,9 +785,9 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
     // With nothing left to update, the repairs page is where Home Assistant offers the restart.
     { action: 'navigate', navigation_path: `[[[ return variables.h.due().length && !${JSON.stringify(home.updates)}.some((e) => variables.h.on(e)) ? '/config/repairs' : '/config/updates'; ]]]` }, { [`${ID}_due`]: true }),
   ];
-  const statusPopup = (home, t, desktop, admin) => {
+  const statusPopup = (home, t, desktop, admin, motion) => {
     const list = (k, ids, title) => (ids.length ? [caption(title), btn('thp', LIST, { k, w: home.placed(ids), list: ids, low: 20, b: t.low, x: t.detected, none: t.none, off: t.offline, o: t.open.toLowerCase(), c: t.closed })] : []);
-    return popup(`${ID}-status`, t.status, { data: {} }, [...list('danger', home.danger, t.safety), ...list('open', home.openings, t.openings), ...list('battery', home.batteries, t.batteries), ...(admin ? [caption('Home Assistant'), group(systemRows(home, t), 'thp')] : [])], desktop, t.close);
+    return popup(`${ID}-status`, t.status, { data: {} }, [...list('danger', home.danger, t.safety), ...list('open', home.openings, t.openings), ...list('battery', home.batteries, t.batteries), ...(admin ? [caption('Home Assistant'), group([...systemRows(home, t), { ...restartRow(t, motion), shown: WHEN_DUE }], 'thp')] : [])], desktop, t.close);
   };
 
   // ---------------------------------------------------------------- car
@@ -993,7 +1012,7 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
   const content = {
     home: (c) => {
       const extra = [].concat(c.cfg.extra_cards || []);
-      const head = [greeting(c.home, c.t, c.desktop), ...(c.desktop ? (c.home.weather ? [nowCard(c)] : []) : c.home.people.length ? [people(c.home, c.t)] : []), ...figures(c.home, c.cfg, c.t, c.has, c.power), ...chips(c.hass, c.home, c.power, c.t), status(c.home, c.t),
+      const head = [greeting(c.home, c.t, c.desktop), ...(c.desktop ? (c.home.weather ? [nowCard(c)] : []) : c.home.people.length ? [people(c.home, c.t)] : []), ...figures(c.home, c.cfg, c.t, c.has, c.power), ...chips(c.hass, c.home, c.power, c.t), status(c.home, c.t, c.admin, c.motion),
         ...(c.car?.plug ? [{ type: 'conditional', grid_options: { columns: 'full' }, conditions: [{ condition: 'state', entity: c.car.plug, state: 'on' }], card: carCard(c) }] : [])]; // the car only matters here while it is plugged in
       const mid = [...(c.home.climate.length ? [heating(c.home, c.t)] : []), ...(c.home.calendars.length ? [agenda(c.home, c.t)] : []), ...extra];
       const last = rooms(c.home, c.cfg, c.t, c.desktop);
@@ -1075,10 +1094,7 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
         ...(admin ? [rowOf((h, d) => h.row('mdi:tune-variant', h.C.blue, d.a, d.b, '', true), { a: t.edit, b: t.edit_sub }, { action: 'fire-dom-event', [ID]: { do: 'edit' } })] : []),
         ...(c.has.kiosk || admin ? [kiosk] : []),
         ...(admin ? systemRows(home, t).slice(-1) : []),
-        ...(admin ? [{
-          [`${ID}_hold`]: { ...t.hold, ask: t.restart_ask }, tap_action: { action: 'perform-action', perform_action: 'homeassistant.restart', confirmation: { text: t.restart_ask } },
-          custom_fields: { c: js((h, d) => `<div class="row" data-rest="${h.esc(d.b)}">${h.ic('mdi:restart', h.C.red)}<div class="tx"><div class="nm">${h.esc(d.a)}</div><div class="sb">${h.esc(d.b)}</div></div></div>`, { a: t.restart, b: c.motion ? t.hold.rest : t.restart_rest }) },
-        }] : []),
+        ...(admin ? [restartRow(t, c.motion)] : []),
         rowOf((h, d) => h.row('mdi:information-outline', h.C.grey, d.n, '', d.v, true), { n: `${t.about} ${NAME}`, v: VERSION }, { action: 'url', url_path: DOCS }),
       ])];
       return [main, modes, upkeep].filter((x) => x.length);
@@ -1114,7 +1130,7 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
     const cols = content[key](c);
     const pops = [
       ...(key === 'home' || key === 'climate' ? c.home.areas.filter((x) => key === 'home' || x.temp).map((x) => roomPopup(c, x)) : []),
-      ...(key === 'home' || key === 'more' ? [statusPopup(c.home, c.t, c.desktop, c.admin), ...(c.home.lights.length ? [lightsPopup(c)] : [])] : []),
+      ...(key === 'home' || key === 'more' ? [statusPopup(c.home, c.t, c.desktop, c.admin, c.motion), ...(c.home.lights.length ? [lightsPopup(c)] : [])] : []),
       ...(c.car && ['home', 'energy', 'more'].includes(key) ? [carPopup(c)] : []),
     ];
     const base = { title: key === 'home' ? c.name : c.t[key], path: key, icon: VIEW_ICON[key][0], type: 'sections', ...(c.theme ? { theme: c.theme } : {}) };
@@ -1400,7 +1416,7 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     const app = () => document.querySelector('home-assistant');
     const face = (el) => el.shadowRoot.querySelector('ha-card');
-    let job = null, held = null, last = null, pressed = 0, spent = false;
+    let job = null, held = null, pressed = 0, spent = false;
     const target = (e) => {
       const c = e.composedPath().find((el) => el.localName === 'button-card' && el._config), k = c?._config[ID] && c._config[KEY];
       return k && (!k.when || app().hass.states[c._config.entity]?.state === k.when) ? c : null;
@@ -1409,18 +1425,21 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
     const CSS_ACT = `.act{position:relative;flex:0 0 78px;height:32px;display:grid;place-items:center;margin-left:6px}.act>*{grid-area:1/1}
 .act .b{width:78px;height:8px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,${v('red')} 20%,transparent)}.act .b i{display:block;height:100%;background:${v('red')};transform-origin:0 50%}
 .act .e{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff}.act .e ha-icon{--mdc-icon-size:20px;display:flex}`;
-    const seek = (root) => {
+    // Every restart row on the page: the home view and the pop-up over it can both have one.
+    const rows = (root, out = []) => {
       for (const x of root?.children || []) {
-        if (x._config?.[KEY] && x._config[ID] && x.shadowRoot?.querySelector('.row')?.getClientRects().length) return x;
-        const hit = (x.shadowRoot && seek(x.shadowRoot)) || seek(x);
-        if (hit) return hit;
+        if (x._config?.[KEY] && !x._config[KEY].call && x._config[ID]) out.push(x);
+        if (x.shadowRoot) rows(x.shadowRoot, out);
+        rows(x, out);
       }
-      return null;
+      return out;
     };
     function paint() {
-      // The card builds itself again when Home Assistant comes back, so draw the current step into whatever stands there.
-      const el = last && last();
-      const row = el?.shadowRoot?.querySelector('.row');
+      // The cards build themselves again when Home Assistant comes back, so draw the current step into whatever stands there.
+      rows(dashboardRoot()?.shadowRoot).forEach(step);
+    }
+    function step(el) {
+      const row = el.shadowRoot?.querySelector('.row');
       if (!row || row.dataset.step === (job?.step || '')) return;
       row.dataset.step = job?.step || '';
       row.querySelectorAll('.act, style').forEach((x) => x.remove());
@@ -1440,6 +1459,7 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
       row.append(st, a);
     }
     function restart() {
+      watchRestart.busy = true;
       const me = (job = { step: 'busy', t0: Date.now() }), conn = app().hass.connection;
       let gone = false;
       const off = () => { gone = true; };
@@ -1450,7 +1470,7 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
         if (me.step === 'busy' && Date.now() - me.t0 > 600000) end('fail');
         paint();
       }, 200);
-      const end = (step) => { if (job !== me || me.step !== 'busy') return; me.step = step; conn.removeEventListener('disconnected', off); setTimeout(() => { if (job === me) job = null; paint(); }, step === 'fail' ? 5000 : 2600); };
+      const end = (step) => { if (job !== me || me.step !== 'busy') return; me.step = step; conn.removeEventListener('disconnected', off); setTimeout(() => { if (job === me) job = null; paint(); watchRestart.busy = false; watchRestart.show?.(); }, step === 'fail' ? 5000 : 2600); };
       conn.addEventListener('disconnected', off);
       paint();
       // The connection drops during a restart, so only an answer while it is still there means it was refused.
@@ -1481,12 +1501,6 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
           app().hass.callService(...call, { entity_id: el._config.entity }).then(() => setTimeout(back, 6000), back);
           return;
         }
-        const outer = el.getRootNode().host, id = el.parentElement?.id;
-        last = () => {
-          if (el.isConnected) return el;
-          const same = outer?.isConnected && outer.shadowRoot?.getElementById(id)?.querySelector('button-card');
-          return same || seek(dashboardRoot()?.shadowRoot); // Home Assistant drew the whole dashboard again
-        };
         restart();
       };
     }
@@ -1712,7 +1726,8 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
     let repairs = [], system = [];
     // A group works out the texts of its rows, so the outermost card is the one to draw again.
     const redraw = (root, top) => { for (const el of root?.children || []) { const own = el.localName === 'button-card' ? el : null, card = top || own; if (own?._config?.[`${ID}_due`]) card.requestUpdate('_config', {}); if (el.shadowRoot) redraw(el.shadowRoot, card); redraw(el, card); } };
-    const show = () => {
+    const show = watchRestart.show = () => {
+      if (watchRestart.busy) return; // the row that shows the progress stays until it says "Connected again"
       const known = repairs.map((x) => x.issue_domain);
       const names = [...repairs.map((x) => x.translation_placeholders?.name || x.issue_domain), ...system.filter((x) => !known.includes(x))];
       const next = [...new Set(names.map((x) => String(x).split(/ [—–|-] /)[0]))].sort();
