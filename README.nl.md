@@ -126,7 +126,7 @@ Tik op een kamer om hem te openen. Je ziet de scènes, het klimaat, de ramen, la
 - Wissel je van tab, dan schuift het vlak naar de nieuwe tab terwijl het scherm wisselt.
 - Een pop-up opent vanuit de kaart waarop je tikte.
 - Een schakelaar beweegt zodra je tikt. Hij wacht niet tot de lamp antwoord geeft.
-- Om een deur van het slot te halen of Home Assistant te herstarten houd je de knop 1,2 seconde vast. Laat je eerder los, dan gebeurt er niets. De deur weer op slot doen is één tik. Na een herstart toont een balk de voortgang tot Home Assistant terug is.
+- Om een deur van het slot te halen of Home Assistant te herstarten houd je de knop 1,2 seconde vast. Laat je eerder los, dan gebeurt er niets. De deur weer op slot doen is één tik. Tijdens een herstart staat het dashboard even stil en kan het opnieuw laden.
 - Na "Alle lampen uit" zie je een vinkje als alle lampen uit zijn, en niet eerder.
 - Kleine knoppen hebben een groter aanraakvlak dan je ziet.
 - Elke knop werkt ook met het toetsenbord: Tab om te verplaatsen, Enter of spatie om te drukken, Escape om een pop-up te sluiten. Een schermlezer leest de naam voor en wat de knop doet.

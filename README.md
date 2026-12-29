@@ -132,7 +132,7 @@ Tap a room to open it. You see its scenes, climate, windows, lights, blinds, med
 - When you switch tabs, the highlight slides to the new tab while the view changes.
 - A pop-up opens from the card you tapped.
 - A switch moves as soon as you tap it. It doesn't wait for the lamp to answer.
-- To unlock a door or restart Home Assistant you hold the button for 1.2 seconds. If you let go earlier, nothing happens. Locking the door again is one tap. After a restart a bar shows the progress until Home Assistant is back.
+- To unlock a door or restart Home Assistant you hold the button for 1.2 seconds. If you let go earlier, nothing happens. Locking the door again is one tap. While Home Assistant restarts the dashboard freezes for a moment and may load again.
 - After "All lights off" you see a tick when all lights are off, and not before.
 - Small buttons have a larger touch area than you see.
 - Every button also works with the keyboard: Tab to move, Enter or space to press, Escape to close a pop-up. Screen readers read out its name and what it does.

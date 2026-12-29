@@ -1409,10 +1409,10 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
   }
 
   // ---------------------------------------------------------------- hold to confirm
-  // Restarting asks you to hold the row. Letting go stops it. Afterwards the row shows the progress.
+  // Restarting asks you to hold the row. Letting go stops it. Afterwards the row says how it goes.
   // A keyboard or screen reader gets the normal confirmation question instead.
   function startHold() {
-    const KEY = `${ID}_hold`, HOLD = 1200, EXPECT = 90000;
+    const KEY = `${ID}_hold`, HOLD = 1200;
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     const app = () => document.querySelector('home-assistant');
     const face = (el) => el.shadowRoot.querySelector('ha-card');
@@ -1423,7 +1423,6 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
     };
     const line = (el, text) => { const row = el.shadowRoot.querySelector('.row'), sub = row?.querySelector('.sb'); if (sub) sub.textContent = text || row.dataset.rest; };
     const CSS_ACT = `.act{position:relative;flex:0 0 78px;height:32px;display:grid;place-items:center;margin-left:6px}.act>*{grid-area:1/1}
-.act .b{width:78px;height:8px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,${v('red')} 20%,transparent)}.act .b i{display:block;height:100%;background:${v('red')};transform-origin:0 50%}
 .act .e{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff}.act .e ha-icon{--mdc-icon-size:20px;display:flex}`;
     // Every restart row on the page: the home view and the pop-up over it can both have one.
     const rows = (root, out = []) => {
@@ -1444,18 +1443,12 @@ ${FORCED}{.bubble-pop-up-background{box-sizing:border-box;border:1px solid Canva
       row.dataset.step = job?.step || '';
       row.querySelectorAll('.act, style').forEach((x) => x.remove());
       line(el, job && el._config[KEY][job.step]);
-      if (!job) return;
+      // No bar while it restarts: the dashboard freezes and often loads again, so the text says enough.
+      if (!job || job.step === 'busy') return;
       const st = document.createElement('style'), a = document.createElement('div');
       st.textContent = CSS_ACT; a.className = 'act';
-      if (job.step === 'busy') {
-        a.innerHTML = '<div class="b"><i></i></div>';
-        // An estimate that slows down towards 92%. It only fills up when Home Assistant really is back.
-        const bar = a.querySelector('i').animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(.55)', offset: 0.4 }, { transform: 'scaleX(.8)', offset: 0.75 }, { transform: 'scaleX(.92)' }], { duration: EXPECT, fill: 'forwards' });
-        bar.currentTime = Date.now() - job.t0;
-      } else {
-        a.innerHTML = `<div class="e" style="background:${job.step === 'done' ? v('green') : v('red')}"><ha-icon icon="mdi:${job.step === 'done' ? 'check' : 'close'}"></ha-icon></div>`;
-        if (!still.matches) a.firstChild.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.6 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
-      }
+      a.innerHTML = `<div class="e" style="background:${job.step === 'done' ? v('green') : v('red')}"><ha-icon icon="mdi:${job.step === 'done' ? 'check' : 'close'}"></ha-icon></div>`;
+      if (!still.matches) a.firstChild.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.6 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
       row.append(st, a);
     }
     function restart() {
