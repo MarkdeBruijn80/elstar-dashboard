@@ -441,7 +441,6 @@ ${FORCED}{.sw{box-sizing:border-box;border:1px solid ButtonText}.sw div{top:1px;
       if (!top.length) top.push(h.row('mdi:check-circle', h.C.green, d.t.ok, d.t.ok_sub, '', true));
       // One still line: what fits in 32 characters, then "+2 more".
       const low = d.batteries.filter((e) => h.low(e, d.low)).map((e) => `${name(e).replace(/[\s:·-]*(battery( level| low)?|batterij(niveau)?|batterie(stand|ladung)?|akku(stand)?)\s*$/i, '')} ${h.charge(e, d.t.low)}`);
-      low.unshift(...h.release(d.ha, true).map((x) => `Update ${x}`));
       const fit = [];
       for (const x of low) { if (fit.length && [...fit, x].join(', ').length > 32) break; fit.push(x); }
       const rest = low.length - fit.length;
@@ -449,18 +448,28 @@ ${FORCED}{.sw{box-sizing:border-box;border:1px solid ButtonText}.sw div{top:1px;
     };
     const now = Date.now(), later = d.garage.filter((e) => h.open(e) && due(e) > now).map(due).sort((p, q) => p - q);
     return later.length ? h.steps([now, ...later].map((at) => [at, make(at)])) : make(now);
-  }, { w: home.placed([...home.danger, ...home.openings, ...home.batteries]), danger: home.danger, openings: home.openings, garage: home.garage, batteries: home.batteries, ha: home.ha, low: 20, t: { low: t.low, ok: t.ok, ok_sub: t.ok_sub, open_one: t.open_one, open_many: t.open_many, offline: t.offline, detectors: t.detectors, maintenance: t.maintenance, more_n: t.more_n } },
+  }, { w: home.placed([...home.danger, ...home.openings, ...home.batteries]), danger: home.danger, openings: home.openings, garage: home.garage, batteries: home.batteries, low: 20, t: { low: t.low, ok: t.ok, ok_sub: t.ok_sub, open_one: t.open_one, open_many: t.open_many, offline: t.offline, detectors: t.detectors, maintenance: t.maintenance, more_n: t.more_n } },
   { tap_action: pop(`${ID}-status`) });
-  // For administrators, with a row under the maintenance line to restart from here. It only shows while something waits for a restart.
+  // For administrators, with rows under the maintenance line: the updates that are waiting, and a restart when one needs it.
   const status = (home, t, admin, motion) => {
     const box = statusCard(home, t);
-    return !admin ? box : {
+    if (!admin) return box;
+    const NEWS = `${JSON.stringify(home.updates)}.some((e) => variables.h.on(e))`, DUE = 'variables.h.due().length';
+    const place = (own, top, bottom) => css({ display: `[[[ return ${own} ? 'block' : 'none'; ]]]`, margin: `[[[ return \`\${${top} ? 10 : 0}px -16px \${${bottom} ? -14 : 0}px -10px\`; ]]]` });
+    const news = rowOf((h, d) => {
+      const all = d.l.filter((e) => h.on(e)), own = d.ha.filter((e) => h.on(e)), k = all.length;
+      const names = all.filter((e) => !own.includes(e)).map((e) => String(h.a(e, 'title') || h.name(e)).split(/ [—–|-] /)[0].replace(/ (Update|Firmware)$/i, ''));
+      const v = k === 1 && !own.length && h.a(all[0], 'latest_version');
+      return k ? h.row('mdi:update', h.C.orange, k === 1 ? h.cap(d.t.update_1) : `${k} ${d.t.updates_n}`, [...h.release(own, k > 1), ...names].join(', ') + (v ? ` ${v}` : ''), '', true) : '';
+    }, { l: home.updates, ha: home.ha, t: { updates_n: t.updates_n, update_1: t.update_1 } }, { action: 'navigate', navigation_path: '/config/updates' });
+    const row = (x) => ({ card: { type: 'custom:button-card', template: 'th_cell_sep', ...x } });
+    return {
       ...box, [`${ID}_due`]: true,
       styles: {
-        grid: css({ 'grid-template-areas': '"c" "rs"', 'grid-template-rows': 'auto auto' }),
-        custom_fields: { rs: css({ display: WHEN_DUE, margin: '10px -16px -14px -10px' }) },
+        grid: css({ 'grid-template-areas': '"c" "up" "rs"', 'grid-template-rows': 'auto auto auto' }),
+        custom_fields: { up: place(NEWS, 'true', `!${DUE}`), rs: place(DUE, `!${NEWS}`, 'true') },
       },
-      custom_fields: { ...box.custom_fields, rs: { card: { type: 'custom:button-card', template: 'th_cell_sep', ...restartRow(t, motion, t.restart_due) } } },
+      custom_fields: { ...box.custom_fields, up: row(news), rs: row(restartRow(t, motion, t.restart_due)) },
     };
   };
 
